@@ -1083,13 +1083,14 @@ class BaseSegment(metaclass=SegmentMetaclass):
         if not _parent:
             return None
         assert self._parent_idx is not None
-        # NOTE: Check identity at the stored index first. The membership
-        # test below calls `__eq__` on every earlier sibling, which makes
-        # walking up through wide segments (e.g. a long select clause)
-        # quadratic in their width.
+        # NOTE: Check the stored index first, as searching all siblings makes
+        # walking up through wide segments quadratic in their width. Identity
+        # isn't enough: while applying fixes, the parent may hold an equal copy.
         siblings = _parent.segments
-        if self._parent_idx < len(siblings) and siblings[self._parent_idx] is self:
-            return _parent, self._parent_idx
+        if self._parent_idx < len(siblings):
+            sibling = siblings[self._parent_idx]
+            if sibling is self or sibling == self:
+                return _parent, self._parent_idx
         if self not in siblings:
             return None
         return _parent, self._parent_idx

@@ -570,6 +570,31 @@ def test__parser__base_segments_parent_ref(DummySegment, raw_segments):
     assert seg.segments[0].get_parent()[0]
 
 
+def test__parser__base_segments_parent_ref_of_replaced_copy(
+    DummySegment, generate_test_segments, monkeypatch
+):
+    """Test get_parent() doesn't search all siblings for a replaced segment."""
+    old_segments = generate_test_segments(["a", "b", "c", "d"])
+    seg = DummySegment(segments=old_segments)
+    # Swap in equal copies, as happens when applying fixes.
+    seg.segments = tuple(s.copy() for s in old_segments)
+    last = old_segments[-1]
+    assert seg.segments[-1] is not last
+
+    compared = []
+    original_eq = BaseSegment.__eq__
+
+    def spy_eq(self, other):
+        compared.append(other)
+        return original_eq(self, other)
+
+    monkeypatch.setattr(BaseSegment, "__eq__", spy_eq)
+    parent, idx = last.get_parent()
+    assert parent is seg
+    assert idx == 3
+    assert len(compared) == 1
+
+
 def test__parser__base_segments_copy_segments_reparents_children(
     DummySegment, raw_segments
 ):
